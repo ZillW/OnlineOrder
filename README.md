@@ -34,6 +34,16 @@ On Linux or macOS use `./gradlew bootRun` with the equivalent exported environme
 
 Run `./gradlew bootJar` to package the application. The database and browser are only needed for the running demo.
 
-## Verification and known issue
+## Authentication checks
 
-The Java 21 bootJar build passed. Database-backed login still needs testing. The authority lookup in AppConfig.java selects a column named `authorities`, while database-init.sql defines `authority`. This mismatch may prevent sign-in after registration.
+The login form sends the email and password in a URL-encoded POST body. The authority lookup reads the authority column from PostgreSQL.
+
+The Java 21 bootJar build passed. The following smoke checks ran against PostgreSQL 15.2 in a disposable Docker container, using both Microsoft Edge and HTTP requests.
+
+| Check | Expected result |
+| --- | --- |
+| Register a new account with POST /signup | 201 Created |
+| Sign in with a plus-addressed email and a password containing URL delimiters | 200 OK, no credentials in the URL |
+| Fetch GET /cart using the session cookie | 200 OK with an empty cart, including after reload |
+| Sign in with an incorrect password | 401 Unauthorized |
+| Sign out with POST /logout and request the cart again | 200 OK followed by 401 Unauthorized |
